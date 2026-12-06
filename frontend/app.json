@@ -1,22 +1,29 @@
 {
   "expo": {
-    "name": "frontend",
-    "slug": "frontend",
+    "name": "VRDMotors",
+    "slug": "vrdmotors",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "frontend",
+    "scheme": "vrdmotors",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.connectedtractors.mebejl"
+      "bundleIdentifier": "com.emergent.connectedtractors.mebejl",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Map field boundaries and walk to your tractor"
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#000000"
+        "backgroundColor": "#1B5E20"
       },
-      "package": "com.emergent.connectedtractors.mebejl"
+      "package": "com.emergent.connectedtractors.mebejl",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -38,7 +45,15 @@
       "expo-image",
       "expo-secure-store",
       "expo-web-browser",
-      "expo-status-bar"
+      "expo-status-bar",
+      "@clerk/expo",
+      "@react-native-vector-icons/material-design-icons",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Map field boundaries and walk to your tractor"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

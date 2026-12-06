@@ -1,110 +1,85 @@
-// Design tokens for this app. Light theme only.Always modify the colors and theme to Dark, Light or Dark and Light according to the design guidelines.
-//
-// The keys match the "color" block of /app/design_guidelines.json. Fill the
-// values from that file (or from the user's brand colors). Keep every key; do
-// not add a second theme or colors file; do not write color literals in
-// components.
-//
-// How the names work: a plain key is a background, and its `on` partner is the
-// text or icon color that sits on top of it. Always use them as a pair.
-//   <View style={{ backgroundColor: colors.brandPrimary }}>
-//     <Text style={{ color: colors.onBrandPrimary }}>Continue</Text>
-//   </View>
-//
-// Styling a screen or component: build the sheet with makeStyles so colors
-// and layout live together and follow the active scheme:
-//   const useStyles = makeStyles((colors) => ({
-//     card: { backgroundColor: colors.surfaceSecondary, padding: 16 },
-//     title: { color: colors.onSurfaceSecondary, fontSize: 16 },
-//   }));
-//   function Screen() {
-//     const styles = useStyles();
-//     return <View style={styles.card}><Text style={styles.title}>Hi</Text></View>;
-//   }
-// For color props that are not styles (icon color, placeholderTextColor,
-// ActivityIndicator) read useTheme().colors inside the component.
-// Never call StyleSheet.create with color values at module level; it cannot
-// follow the scheme.
-//
-// To support dark mode later: add `dark` to `themes` with every key filled.
-// Nothing else changes; the device setting takes over automatically.
-// Feel free to add as many new colors as you need to support the design guidelines.
-
+// VRDMotors design tokens (light + dark). Brand values from the product brief.
 import { useMemo } from "react";
 import { Appearance, StyleSheet, useColorScheme } from "react-native";
 
 export type ColorScheme = "light" | "dark";
 
 const light = {
-  // ---------------------------------------------------------------------------
-  // Surfaces: backgrounds, from the screen down to small fills.
-  // Each `on` key is the text and icon color for that background.
-  // ---------------------------------------------------------------------------
-  surface: "#FFFFFF", // primary canvas, most of every screen
-  onSurface: "#111827", // text and icons on the canvas
-  surfaceSecondary: "#F9FAFB", // cards, sheets, list rows
-  onSurfaceSecondary: "#374151", // text and icons on cards, sheets, rows
-  surfaceTertiary: "#F3F4F6", // input backgrounds, chips, deepest nesting
-  onSurfaceTertiary: "#4B5563", // text on inputs and chips; also muted text
-  surfaceInverse: "#1F2937", // tooltips, snackbars, anything popping against the theme
-  onSurfaceInverse: "#FFFFFF", // text and icons on the inverse surface
-  muted: "#6B7280", // subdued text on surface: captions, timestamps, placeholders
-
-  // ---------------------------------------------------------------------------
-  // Brand: the identity color and the fills built from it.
-  // Neutral by default; replace with the design guidelines values.
-  // ---------------------------------------------------------------------------
-  brand: "#111827", // base hue, anchor only; Primary, Secondary, Tertiary are weights of it
-  onBrand: "#FFFFFF", // text and icons placed directly on brand
-  brandPrimary: "#111827", // primary CTA, active tab indicator, selected states
-  onBrandPrimary: "#FFFFFF", // text and icons on brandPrimary
-  brandSecondary: "#E5E7EB", // secondary CTA, less prominent accents
-  onBrandSecondary: "#111827", // text and icons on brandSecondary
-  brandTertiary: "#F3F4F6", // chips, tags, badges, subtle brand moments
-  onBrandTertiary: "#111827", // text and icons on brandTertiary
-
-  // ---------------------------------------------------------------------------
-  // Status: semantic only, never decorative. Fill for badges, banners and
-  // toasts; the `on` key is text on that fill. The plain key is also safe as
-  // text on `surface`.
-  // ---------------------------------------------------------------------------
-  success: "#15803D",
+  surface: "#F5F7F4",
+  onSurface: "#0F1A10",
+  surfaceSecondary: "#FFFFFF",
+  onSurfaceSecondary: "#1F2A20",
+  surfaceTertiary: "#EBEFE9",
+  onSurfaceTertiary: "#4A574B",
+  surfaceInverse: "#1B2A1C",
+  onSurfaceInverse: "#FFFFFF",
+  muted: "#5F6B60",
+  brand: "#1B5E20",
+  onBrand: "#FFFFFF",
+  brandPrimary: "#1B5E20",
+  onBrandPrimary: "#FFFFFF",
+  brandSecondary: "#4CAF50",
+  onBrandSecondary: "#FFFFFF",
+  brandTertiary: "#E3F1E4",
+  onBrandTertiary: "#1B5E20",
+  success: "#2E7D32",
   onSuccess: "#FFFFFF",
-  warning: "#B45309",
+  warning: "#F57C00",
   onWarning: "#FFFFFF",
-  error: "#B91C1C",
+  error: "#D32F2F",
   onError: "#FFFFFF",
-  info: "#1D4ED8",
+  info: "#1976D2",
   onInfo: "#FFFFFF",
-
-  // ---------------------------------------------------------------------------
-  // Lines
-  // ---------------------------------------------------------------------------
-  border: "#E5E7EB", // hairline outline, 0.5pt or 1pt max: inputs, cards
-  borderStrong: "#D1D5DB", // focus rings, selected outlines, 1.5pt max
-  divider: "#E5E7EB", // subtle list separators
+  offline: "#757575",
+  onOffline: "#FFFFFF",
+  border: "#DDE3DA",
+  borderStrong: "#B8C2B5",
+  divider: "#E6EBE4",
+  shadow: "#000000",
 };
 
 export type ThemeColors = typeof light;
 
+const dark: ThemeColors = {
+  surface: "#0E140F",
+  onSurface: "#E8EEE7",
+  surfaceSecondary: "#172019",
+  onSurfaceSecondary: "#D5DDD4",
+  surfaceTertiary: "#223024",
+  onSurfaceTertiary: "#AFC0AE",
+  surfaceInverse: "#E8EEE7",
+  onSurfaceInverse: "#0E140F",
+  muted: "#93A392",
+  brand: "#66BB6A",
+  onBrand: "#06210A",
+  brandPrimary: "#4CAF50",
+  onBrandPrimary: "#06210A",
+  brandSecondary: "#2E7D32",
+  onBrandSecondary: "#FFFFFF",
+  brandTertiary: "#1E3A21",
+  onBrandTertiary: "#A5D6A7",
+  success: "#66BB6A",
+  onSuccess: "#06210A",
+  warning: "#FFA726",
+  onWarning: "#1A0E00",
+  error: "#EF5350",
+  onError: "#FFFFFF",
+  info: "#42A5F5",
+  onInfo: "#04172A",
+  offline: "#9E9E9E",
+  onOffline: "#111111",
+  border: "#2A372B",
+  borderStrong: "#3D4E3E",
+  divider: "#243025",
+  shadow: "#000000",
+};
+
 export const defaultScheme = "light" satisfies ColorScheme;
+export const themes: { light: ThemeColors; dark?: ThemeColors } = { light, dark };
 
-export const themes: { light: ThemeColors; dark?: ThemeColors } = { light };
-
-// In-app theme toggle, only after `dark` exists in `themes`. Call
-// setColorScheme("dark"), setColorScheme("light"), or setColorScheme(null) to
-// follow the device. Every useTheme() consumer re-renders. Persisting the
-// choice and re-applying it on launch is the toggle's job.
 export function setColorScheme(scheme: ColorScheme | null) {
-  // RN 0.86 re-reads the device scheme only for the literal "unspecified";
-  // null would pin useColorScheme() to null and the app to light.
   Appearance.setColorScheme?.(scheme ?? "unspecified");
 }
-
-// Keep native surfaces (alerts, pickers, navigation chrome) on the schemes this
-// app ships: light only forces light; once `dark` exists the device decides.
-// Optional call because react-native-web does not implement it.
-setColorScheme?.(themes.dark ? null : defaultScheme);
 
 export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
   const system = useColorScheme();
@@ -112,8 +87,6 @@ export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
   return { scheme, colors: themes[scheme] ?? themes.light };
 }
 
-// Themed StyleSheet: returns a hook that builds the sheet from the active
-// scheme's colors and memoizes it until the scheme changes.
 export function makeStyles<T extends StyleSheet.NamedStyles<T> | StyleSheet.NamedStyles<any>>(
   factory: (colors: ThemeColors) => T & StyleSheet.NamedStyles<any>,
 ): () => T {
@@ -123,4 +96,5 @@ export function makeStyles<T extends StyleSheet.NamedStyles<T> | StyleSheet.Name
   };
 }
 
-
+export const statusColor = (c: ThemeColors, s?: string) =>
+  ({ working: c.brandSecondary, idle: c.warning, parked: c.warning, charging: c.info, critical: c.error }[s ?? ""] ?? c.offline);
