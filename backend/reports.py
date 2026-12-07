@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from core import db, now, org_settings
 from geo import coverage, haversine_m
+from sustain import assumptions_for, calc
 
 IST = timezone(timedelta(hours=5, minutes=30))
 GAP_ACTIVE_S = 120  # max credited interval while ignition ON; longer gaps => offline/unknown
@@ -98,4 +99,6 @@ async def tractor_day(tractor, day_start):
     plot = await tractor_plot(tractor)
     cov = await day_coverage(tractor, plot, day_start, pts)
     summ["acres"] = cov["covered_acres"] if cov else 0
+    a = await assumptions_for(tractor["org_id"], tractor, day_start)
+    summ.update(calc(summ["working_h"] if pts else None, a, pts[0]["telemetry_source"] if pts else None))
     return summ

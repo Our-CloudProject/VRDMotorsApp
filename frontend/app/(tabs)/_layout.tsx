@@ -8,6 +8,7 @@ import { useTheme } from "@/src/theme";
 import { useT } from "@/src/i18n";
 import { useSession } from "@/src/auth";
 import { useLiveUpdates } from "@/src/live";
+import { registerForPush } from "@/src/push";
 
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -16,6 +17,7 @@ export default function TabsLayout() {
   const { me } = useSession();
   const customer = me?.user.role === "customer";
   useLiveUpdates(!!me?.user.org_id && !customer);
+  React.useEffect(() => { if (me?.user.org_id && !customer) registerForPush(); }, [me?.user.id, me?.user.org_id, customer]);
 
   if (usesNativeTabs) {
     return (

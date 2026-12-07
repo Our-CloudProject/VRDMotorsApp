@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { BackHandler, Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/src/api";
@@ -9,7 +9,7 @@ import { useSession } from "@/src/auth";
 import { AppHeader } from "@/src/components/AppHeader";
 import FleetMap from "@/src/components/FleetMap";
 import { SourceBadge, Tractor } from "@/src/components/TractorCard";
-import { ago, Badge, Btn, Card, fmt, Icon, KV, Sheet, StatusPill, toast } from "@/src/components/ui";
+import { ago, Badge, Btn, Card, co2t, fmt, Icon, inr, ist, KV, Sheet, StatusPill, toast, istT } from "@/src/components/ui";
 import { usesNativeTabs, useIsWide } from "@/src/navigation";
 import { makeStyles, useTheme } from "@/src/theme";
 import { useT } from "@/src/i18n";
@@ -27,31 +27,47 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
-  const params = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string; alert?: string }>();
+  const { height } = useWindowDimensions();
   const { me } = useSession();
   const { layer } = usePrefs();
   const dash = useDashboard();
-  const [sel, setSel] = useState<string | undefined>(params.id);
-  const [focusKey, setFocusKey] = useState(0);
+  const [sel, setSel] = useState<string | null>(params.id ?? null);
+  const [focus, setFocus] = useState<{ k: number; c: number[] } | null>(null);
+  const [alertOpen, setAlertOpen] = useState(true);
+  useEffect(() => { if (params.id) setSel(params.id); }, [params.id]);
+  useEffect(() => { setAlertOpen(true); }, [params.alert]);
+  const alertQ = useQuery({ queryKey: ["alert", params.alert], queryFn: () => api<any>(`/alerts/${params.alert}`), enabled: !!params.alert, retry: false });
   const [me_, setMe] = useState<number[] | null>(null);
   const [lockSheet, setLockSheet] = useState<null | "lock" | "unlock">(null);
   const [cmd, setCmd] = useState<any>(null);
   const loc = useLocationPermission("We use your phone's location to show where you are and guide you to the tractor on foot.");
-  const selectedId = sel ?? params.id;
+  const selectedId = sel;
   const trs: Tractor[] = dash.data?.tractors ?? [];
   const tr = trs.find((x) => x.id === selectedId);
   const plot = (dash.data?.plots ?? []).find((p: any) => p.assigned_tractor_id === tr?.id);
   const owner = me?.user.role === "owner";
   const na = t("notAvailable");
+  const close = () => { setSel(null); router.setParams({ id: undefined, alert: undefined } as any); };
+  useEffect(() => {
+    if (!sel) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { close(); return true; });
+    return () => sub.remove();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel]);
+  useEffect(() => {
+    if (params.id && dash.data && !trs.some((x) => x.id === params.id)) toast("This tractor is not accessible with your account", "error");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.id, dash.data]);
 
   const data = useMemo(() => ({
     layer, fit: "all" as const,
-    fitKey: focusKey && tr?.latest ? `focus-${focusKey}` : "map-init",
-    focus: focusKey && tr?.latest ? [tr.latest.lat, tr.latest.lng] : null,
+    fitKey: focus ? `focus-${focus.k}` : "map-init",
+    focus: focus?.c ?? null,
     me: me_,
     plots: (dash.data?.plots ?? []).map((p: any) => ({ id: p.id, name: p.name, coords: p.coords })),
     tractors: trs.filter((x) => x.latest).map((x) => ({ id: x.id, name: x.name, lat: x.latest!.lat, lng: x.latest!.lng, heading: x.latest!.heading, status: x.status, selected: x.id === selectedId })),
-  }), [dash.data, trs, selectedId, focusKey, layer, me_, tr]);
+  }), [dash.data, trs, selectedId, focus, layer, me_]);
 
   const immob = useMutation({
     mutationFn: (action: string) => api(`/tractors/${tr!.id}/immobilize`, { method: "POST", body: { action, confirm: true } }),
@@ -89,6 +105,18 @@ export default function MapScreen() {
             </Pressable>
           ))}
         </View>
+        {params.alert && alertOpen && alertQ.data && (
+          <Card testID="deeplink-alert-banner" style={s.alertBanner}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Badge label={alertQ.data.severity.toUpperCase()} tone={alertQ.data.severity === "critical" ? "error" : "warning"} />
+              {alertQ.data.source === "simulator" && <Badge label="SIMULATED" tone="warning" />}
+              <Text style={[s.name, { fontSize: 15, flex: 1 }]} numberOfLines={2}>{alertQ.data.title}</Text>
+              <Pressable testID="close-alert-banner" onPress={() => setAlertOpen(false)} style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={20} color={colors.muted} /></Pressable>
+            </View>
+            <Text style={s.body}>{alertQ.data.message}</Text>
+            <Text style={s.muted}>{ist(alertQ.data.last_seen)}</Text>
+          </Card>
+        )}
         {!tr && (
           <ScrollView horizontal style={[s.pickRow, { bottom: bottomChrome + 16 }]} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} showsHorizontalScrollIndicator={false}>
             {trs.map((x) => (
@@ -104,14 +132,14 @@ export default function MapScreen() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Text style={s.name} testID="selected-tractor-name">{tr.name}</Text>
-                <Text style={s.muted}>{tr.registration} · {t("lastUpdate")}: {tr.latest ? `${new Date(tr.latest.ts).toLocaleTimeString()} (${ago(tr.latest.ts)})` : na}</Text>
+                <Text style={s.muted}>{tr.registration} · {t("lastUpdate")}: {tr.latest ? `${istT(tr.latest.ts)} (${ago(tr.latest.ts)})` : na}</Text>
               </View>
               <View style={{ alignItems: "flex-end", gap: 4 }}><StatusPill status={tr.status} /><SourceBadge tr={tr} /></View>
-              <Pressable testID="close-panel-button" onPress={() => setSel(undefined)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+              <Pressable testID="close-panel-button" hitSlop={8} onPress={close} style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}>
                 <Icon name="close" size={22} color={colors.muted} />
               </Pressable>
             </View>
-            <ScrollView style={{ maxHeight: 210 }}>
+            <ScrollView style={{ maxHeight: Math.max(180, height * 0.3) }} nestedScrollEnabled>
               <View style={s.kvGrid}>
                 <View style={s.kvCol}>
                   <KV k={t("speed")} v={fmt(tr.latest?.speed_kmh, 1, "km/h", na)} testID="panel-speed" />
@@ -125,10 +153,14 @@ export default function MapScreen() {
                   <KV k={t("gps")} v={`${fmt(tr.latest?.gps_accuracy_m, 1, "m", na)} · ${fmt(tr.latest?.gsm_signal, 0, "%", na)} sig`} />
                   <KV k={t("currentPlot")} v={plot?.name ?? na} />
                 </View>
+                <View style={s.kvCol}>
+                  <KV k={`${t("co2Saved")} today`} v={co2t((tr as any).today?.co2_saved_t, na)} testID="panel-co2" tone={colors.success} />
+                  <KV k={`${t("fuelSavings")} today`} v={`${inr((tr as any).today?.fuel_savings_inr, na)}${(tr as any).today?.sustain_basis ? ` · ${String((tr as any).today.sustain_basis).toUpperCase()}` : ""}`} testID="panel-fuel" tone={colors.success} />
+                </View>
               </View>
             </ScrollView>
             <View style={s.actions}>
-              <Btn small testID="locate-tractor-button" variant="outline" icon="crosshairs-gps" label={t("locate")} disabled={!tr.latest} onPress={() => setFocusKey((k) => k + 1)} />
+              <Btn small testID="locate-tractor-button" variant="outline" icon="crosshairs-gps" label={t("locate")} disabled={!tr.latest} onPress={() => tr.latest && setFocus({ k: Date.now(), c: [tr.latest.lat, tr.latest.lng] })} />
               <Btn small testID="walk-to-tractor-button" variant="outline" icon="walk" label={t("walkTo")} disabled={!tr.latest} onPress={walk} />
               <Btn small testID="work-history-button" variant="outline" icon="history" label={t("history")} onPress={() => router.push({ pathname: "/(tabs)/work", params: { tractor: tr.id } })} />
               {owner && <Btn small testID="immobilize-button" variant={tr.immobilized_sim ? "info" : "danger"} icon={tr.immobilized_sim ? "lock-open-variant" : "lock"} label={tr.immobilized_sim ? t("unlock") : t("lock")} onPress={() => { setCmd(null); setLockSheet(tr.immobilized_sim ? "unlock" : "lock"); }} />}
@@ -149,7 +181,7 @@ export default function MapScreen() {
         ) : (
           <>
             <Badge testID="immobilize-result" label={cmd.result.toUpperCase()} tone={cmd.result === "acknowledged" ? "success" : "error"} />
-            {cmd.states.map((x: any, i: number) => <KV key={i} k={x.state.toUpperCase()} v={new Date(x.at).toLocaleTimeString()} />)}
+            {cmd.states.map((x: any, i: number) => <KV key={i} k={x.state.toUpperCase()} v={istT(x.at)} />)}
             {cmd.reasons.map((r: string, i: number) => <Text key={i} testID={`immobilize-reason-${i}`} style={[s.body, { color: colors.error }]}>• {r}</Text>)}
             <Text style={s.muted}>Recorded in command audit log ({cmd.id}).</Text>
             <Btn testID="close-immobilize-button" label="Done" onPress={() => setLockSheet(null)} />
@@ -173,6 +205,7 @@ const useStyles = makeStyles((c) => ({
   muted: { color: c.muted, fontSize: 12 },
   body: { color: c.onSurfaceSecondary, fontSize: 14, lineHeight: 20 },
   kvGrid: { flexDirection: "row", gap: 12, flexWrap: "wrap" },
-  kvCol: { flex: 1, minWidth: 220 },
+  kvCol: { flex: 1, minWidth: 240 },
+  alertBanner: { position: "absolute", top: 64, left: 12, right: 12, gap: 4, padding: 12 },
   actions: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
 }));

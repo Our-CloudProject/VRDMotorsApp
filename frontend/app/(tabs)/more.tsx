@@ -10,7 +10,7 @@ import { TKey, useT } from "@/src/i18n";
 const ITEMS: { key: TKey; icon: IconName; path: string; roles: string[]; desc: string }[] = [
   { key: "plots", icon: "vector-polygon", path: "/plots", roles: ["owner", "operator"], desc: "Draw plots, geofence alerts, area" },
   { key: "rentals", icon: "receipt-text-outline", path: "/rentals", roles: ["owner", "customer"], desc: "Rental records, invoices, PDF, WhatsApp" },
-  { key: "devices", icon: "chip", path: "/devices", roles: ["owner"], desc: "Ajjas / GPS device onboarding & capabilities" },
+  { key: "devices", icon: "chip", path: "/devices", roles: ["owner"], desc: "VRD Device Manager – onboarding & capabilities" },
   { key: "simulator", icon: "flask-outline", path: "/simulator", roles: ["owner"], desc: "Trigger breach, overspeed, wire-cut, tow…" },
   { key: "settings", icon: "cog-outline", path: "/settings", roles: ["owner", "operator", "customer"], desc: "Language, theme, thresholds, users" },
 ];

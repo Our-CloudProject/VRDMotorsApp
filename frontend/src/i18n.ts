@@ -18,6 +18,7 @@ const en = {
   locate: "Locate", walkTo: "Walk to tractor", history: "Work history", lock: "Lock (simulated)", unlock: "Unlock (simulated)",
   audio: "Audio monitoring", coverage: "Coverage", remaining: "Remaining", duration: "Shift duration", exportCsv: "Export CSV",
   daily: "Daily", weekly: "Weekly", monthly: "Monthly", shiftHistory: "Operator shift history", myRentals: "My rentals",
+  co2Saved: "CO₂ saved", fuelSavings: "Fuel cost savings", offlineUnknown: "Offline / unknown",
   working: "Working", charging: "Charging", parked: "Parked", critical: "Critical", unknown: "Unknown",
 };
 type Dict = typeof en;
@@ -39,6 +40,7 @@ const hi: Dict = {
   locate: "खोजें", walkTo: "ट्रैक्टर तक पैदल", history: "काम का इतिहास", lock: "लॉक (सिम्युलेटेड)", unlock: "अनलॉक (सिम्युलेटेड)",
   audio: "ऑडियो निगरानी", coverage: "कवरेज", remaining: "शेष", duration: "शिफ्ट अवधि", exportCsv: "CSV निर्यात",
   daily: "दैनिक", weekly: "साप्ताहिक", monthly: "मासिक", shiftHistory: "ऑपरेटर शिफ्ट इतिहास", myRentals: "मेरे किराये",
+  co2Saved: "CO₂ बचत", fuelSavings: "ईंधन लागत बचत", offlineUnknown: "ऑफ़लाइन / अज्ञात",
   working: "काम पर", charging: "चार्जिंग", parked: "पार्क", critical: "गंभीर", unknown: "अज्ञात",
 };
 
@@ -59,6 +61,7 @@ const mr: Dict = {
   locate: "शोधा", walkTo: "ट्रॅक्टरकडे चाला", history: "कामाचा इतिहास", lock: "लॉक (सिम्युलेटेड)", unlock: "अनलॉक (सिम्युलेटेड)",
   audio: "ऑडिओ देखरेख", coverage: "कव्हरेज", remaining: "उर्वरित", duration: "शिफ्ट कालावधी", exportCsv: "CSV निर्यात",
   daily: "दैनिक", weekly: "साप्ताहिक", monthly: "मासिक", shiftHistory: "ऑपरेटर शिफ्ट इतिहास", myRentals: "माझी भाडी",
+  co2Saved: "CO₂ बचत", fuelSavings: "इंधन खर्च बचत", offlineUnknown: "ऑफलाइन / अज्ञात",
   working: "काम सुरू", charging: "चार्जिंग", parked: "पार्क", critical: "गंभीर", unknown: "अज्ञात",
 };
 

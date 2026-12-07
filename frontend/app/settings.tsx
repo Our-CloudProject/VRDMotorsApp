@@ -9,6 +9,7 @@ import { Badge, Btn, Card, Chips, Field, KV, Section, Segmented, toast } from "@
 import { makeStyles } from "@/src/theme";
 import { FUTURE_LANGS, LANGS, useT } from "@/src/i18n";
 import { setPrefs, usePrefs } from "@/src/prefs";
+import SustainSettings from "@/src/components/SustainSettings";
 import { queryClient } from "@/src/query-client";
 
 const THRESHOLDS: [string, string][] = [
@@ -99,6 +100,7 @@ export default function SettingsScreen() {
                 <Btn testID="save-settings-button" icon="content-save" label={t("save")} loading={saveSettings.isPending} onPress={() => saveSettings.mutate()} />
               </Card>
             </Section>
+            <SustainSettings />
             <Section title="User management">
               <Card style={{ gap: 0 }}>
                 {(users.data ?? []).map((u) => (
@@ -120,11 +122,11 @@ export default function SettingsScreen() {
             </Section>
           </>
         )}
-        <Section title="About VRDMotors">
+        <Section title="About VRD.ai">
           <Card style={{ gap: 0 }}>
             <KV k="Version" v="1.0.0 · Stage 1" />
             <KV k="Signed in as" v={`${me?.user.name} (${me?.user.role})`} />
-            <KV k="Hardware" v="Ajjas Lite 4G / Pro Max / GO — integration pending" />
+            <KV k="Hardware" v="VRD Lite 4G / Pro Max / GO — integration pending" />
             <KV k="Immobilization" v="Simulated only" />
             <Text style={[s.muted, { paddingTop: 8 }]}>Smart Farming. Connected Tractors. Telemetry labelled SIMULATED comes from the built-in simulator, not hardware.</Text>
           </Card>

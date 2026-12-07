@@ -5,7 +5,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { api, cachedGet, fileUrl } from "@/src/api";
 import { useSession } from "@/src/auth";
 import { AppHeader } from "@/src/components/AppHeader";
-import { Badge, Btn, Card, Chips, Empty, Field, fmt, KV, Loading, money, Segmented, Sheet, toast } from "@/src/components/ui";
+import { Badge, Btn, Card, Chips, Empty, Field, fmt, KV, Loading, money, Segmented, Sheet, toast, ist } from "@/src/components/ui";
 import { makeStyles } from "@/src/theme";
 import { queryClient } from "@/src/query-client";
 
@@ -48,7 +48,7 @@ export default function RentalsScreen() {
 
   const guestUrl = (tok: string) => `${process.env.EXPO_PUBLIC_BACKEND_URL}/guest/${tok}`;
   const whatsapp = (r: any, link?: string) => {
-    const msg = `VRDMotors rental invoice ${r.invoice_no ?? "(draft)"}\nCustomer: ${r.customer_name}\nPeriod: ${r.start_date} to ${r.end_date}\nQuantity: ${r.billable_quantity} ${r.billing_method === "hourly" ? "hours" : "acres"} (${r.quantity_basis})\nTotal: ${money(r.total)}\nPayment: ${r.payment_status}${link ? `\nWork summary: ${link}` : ""}`;
+    const msg = `VRD.ai rental invoice ${r.invoice_no ?? "(draft)"}\nCustomer: ${r.customer_name}\nPeriod: ${r.start_date} to ${r.end_date}\nQuantity: ${r.billable_quantity} ${r.billing_method === "hourly" ? "hours" : "acres"} (${r.quantity_basis})\nTotal: ${money(r.total)}\nPayment: ${r.payment_status}${link ? `\nWork summary: ${link}` : ""}`;
     Linking.openURL(`https://wa.me/${r.customer_phone.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`);
   };
 
@@ -127,7 +127,7 @@ export default function RentalsScreen() {
         {q.data && !q.data.length && <Empty text="No rentals yet" />}
       </KeyboardAwareScrollView>
       <Sheet visible={!!guest} onClose={() => setGuest(null)} title="Guest link created" testID="guest-link-sheet">
-        <Text style={s.muted}>Read-only work summary. Expires {guest && new Date(guest.expires_at).toLocaleString()}.</Text>
+        <Text style={s.muted}>Read-only work summary. Expires {guest && ist(guest.expires_at)}.</Text>
         <Text selectable testID="guest-link-url" style={s.title}>{guest && guestUrl(guest.token)}</Text>
         <Btn testID="guest-open-button" variant="outline" icon="open-in-new" label="Open" onPress={() => Linking.openURL(guestUrl(guest.token))} />
         <Btn testID="guest-whatsapp-button" icon="whatsapp" label="Share on WhatsApp" onPress={() => whatsapp(guest.rental, guestUrl(guest.token))} />

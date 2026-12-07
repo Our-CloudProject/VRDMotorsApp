@@ -179,7 +179,7 @@ def roles(*allowed):
 def tractor_scope(u: dict) -> dict:
     if u["role"] == "customer":
         raise HTTPException(403, "Rental customers can only view rental summaries")
-    f = {"org_id": u["org_id"]}
+    f = {"org_id": u["org_id"], "archived": {"$ne": True}}
     if u["role"] == "operator":
         f["id"] = {"$in": u.get("assigned_tractor_ids", [])}
     return f

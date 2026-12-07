@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "VRDMotors",
+    "name": "VRD.ai",
     "slug": "vrdmotors",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,36 +9,51 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.connectedtractors.mebejl",
+      "bundleIdentifier": "com.vrdmotors.agriev",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Map field boundaries and walk to your tractor"
+        "NSLocationWhenInUseUsageDescription": "Map field boundaries and walk to your tractor",
+        "NSCameraUsageDescription": "Scan device QR codes to onboard trackers"
       }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundImage": "./assets/images/adaptive-icon-background.png",
         "backgroundColor": "#1B5E20"
       },
-      "package": "com.emergent.connectedtractors.mebejl",
+      "package": "com.vrdmotors.agriev",
       "permissions": [
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA",
+        "POST_NOTIFICATIONS",
+        "VIBRATE",
+        "ACCESS_NETWORK_STATE",
+        "INTERNET"
+      ],
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "VRD.ai",
+      "shortName": "VRD.ai",
+      "themeColor": "#1B5E20"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-image.png",
+          "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#1B5E20"
         }
       ],
       "expo-font",
@@ -53,10 +68,30 @@
         {
           "locationWhenInUsePermission": "Map field boundaries and walk to your tractor"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#1B5E20",
+          "sounds": [
+            "./assets/sounds/vrd_alarm.wav"
+          ]
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan device QR codes to onboard trackers",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "description": "VRD.ai \u2013 Smart Farming. Connected Tractors."
   }
 }

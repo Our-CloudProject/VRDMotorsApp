@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, fileUrl } from "@/src/api";
 import { AppHeader } from "@/src/components/AppHeader";
 import FleetMap from "@/src/components/FleetMap";
-import { Badge, Btn, Card, Chips, Empty, Field, fmt, Icon, KV, Loading, Metric, Section, Segmented } from "@/src/components/ui";
+import { Badge, Btn, Card, Chips, co2t, Empty, Field, fmt, Icon, inr, KV, Loading, Metric, Section, Segmented, istT, istHM, istD } from "@/src/components/ui";
 import { useIsWide } from "@/src/navigation";
 import { makeStyles, useTheme } from "@/src/theme";
 import { useT } from "@/src/i18n";
@@ -98,7 +98,7 @@ function Playback() {
     <ScrollView contentContainerStyle={s.content}>
       <Chips testIDPrefix="pb-tractor" value={tid} onChange={setTid} items={trs.map((x: any) => ({ key: x.id, label: x.name }))} />
       <Chips testIDPrefix="pb-date" value={date} onChange={(d) => { setDate(d); setShift("all"); }} items={Array.from({ length: 8 }, (_, i) => ({ key: istDate(i), label: i === 0 ? "Today" : i === 1 ? "Yesterday" : istDate(i).slice(5) }))} />
-      <Chips testIDPrefix="pb-shift" value={shift} onChange={setShift} items={[{ key: "all", label: "All day" }, ...dayShifts.map((x) => ({ key: x.id, label: `Shift ${new Date(x.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` }))]} />
+      <Chips testIDPrefix="pb-shift" value={shift} onChange={setShift} items={[{ key: "all", label: "All day" }, ...dayShifts.map((x) => ({ key: x.id, label: `Shift ${istHM(x.start)}` }))]} />
       <Chips testIDPrefix="pb-operator" value={op} onChange={setOp} items={[{ key: "all", label: "All operators" }, ...operators.map(([id, n]) => ({ key: String(id), label: String(n) }))]} />
       <Chips testIDPrefix="pb-plot" value={plot} onChange={setPlot} items={[{ key: "auto", label: "Assigned plot" }, ...(dash.data?.plots ?? []).map((p: any) => ({ key: p.id, label: p.name }))]} />
       <View style={[{ gap: 16 }, wide && { flexDirection: "row" }]}>
@@ -122,7 +122,7 @@ function Playback() {
                   <View pointerEvents="none" style={[s.knob, { left: `${(idx / Math.max(1, pts.length - 1)) * 100}%` }]} />
                 </View>
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                  <Text style={s.muted} testID="playback-time">{new Date(pts[idx].t).toLocaleTimeString()} · {fmt(pts[idx].s, 1, "km/h")}</Text>
+                  <Text style={s.muted} testID="playback-time">{istT(pts[idx].t)} · {fmt(pts[idx].s, 1, "km/h")}</Text>
                   <Text style={s.muted}>{idx + 1}/{pts.length}</Text>
                 </View>
                 <View style={{ flexDirection: "row", gap: 12 }}>
@@ -196,6 +196,8 @@ function Hours() {
             <Metric testID="hours-offline" label="Offline / unknown" value={fmt(tot.offline_h, 2)} unit="h" tone={colors.offline} />
             <Metric testID="hours-distance" label={t("distance")} value={fmt(tot.distance_km, 1)} unit="km" />
             <Metric testID="hours-acres" label={t("acres")} value={fmt(tot.acres, 2)} unit="ac" />
+            <Metric testID="hours-co2" icon="leaf" label={`CO₂ emissions saved (t CO₂, ${tot.sustain_basis})`} value={co2t(tot.co2_saved_t)} tone={colors.success} />
+            <Metric testID="hours-fuel" icon="currency-inr" label={`Fuel cost savings vs diesel (${tot.sustain_basis})`} value={inr(tot.fuel_savings_inr)} tone={colors.success} />
           </View>
           <Card testID="utilization-chart">
             <Text style={s.h}>Daily utilization (hours)</Text>
@@ -222,8 +224,8 @@ function Hours() {
       <Section title={t("shiftHistory")}>
         <Card style={{ gap: 0 }}>
           {(shifts.data ?? []).slice(0, 15).map((x) => (
-            <KV key={x.id} k={`${x.operator_name} · ${new Date(x.start).toLocaleDateString()}`}
-              v={`${new Date(x.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} – ${x.end ? new Date(x.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "ACTIVE"}`} />
+            <KV key={x.id} k={`${x.operator_name} · ${istD(x.start)}`}
+              v={`${istHM(x.start)} – ${x.end ? istHM(x.end) : "ACTIVE"}`} />
           ))}
           {shifts.data && !shifts.data.length && <Empty text="No shifts yet" />}
         </Card>

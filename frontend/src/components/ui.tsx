@@ -88,9 +88,9 @@ export function Metric({ label, value, unit, testID, tone, icon }: { label: stri
     <View style={s.metric} testID={testID}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         {icon && <Icon name={icon} size={16} color={tone ?? colors.muted} />}
-        <Text style={s.metricLabel} numberOfLines={1}>{label}</Text>
+        <Text style={s.metricLabel} numberOfLines={2}>{label}</Text>
       </View>
-      <Text style={[s.metricValue, tone ? { color: tone } : null]} numberOfLines={1}>
+      <Text style={[s.metricValue, tone ? { color: tone } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {value}{unit ? <Text style={s.metricUnit}> {unit}</Text> : null}
       </Text>
     </View>
@@ -237,6 +237,15 @@ export function ago(iso?: string | null) {
   if (s < 86400) return `${Math.round(s / 3600)}h ago`;
   return `${Math.round(s / 86400)}d ago`;
 }
+
+const TZ = { timeZone: "Asia/Kolkata" } as const;
+export const ist = (v?: string | null) => (v ? `${new Date(v).toLocaleString("en-IN", { ...TZ, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} IST` : "—");
+export const istT = (v: string) => new Date(v).toLocaleTimeString("en-IN", { ...TZ, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+export const istHM = (v: string) => new Date(v).toLocaleTimeString("en-IN", { ...TZ, hour: "2-digit", minute: "2-digit" });
+export const istD = (v: string) => new Date(v).toLocaleDateString("en-IN", { ...TZ, day: "2-digit", month: "short" });
+export const inr = (v: number | null | undefined, na = "Not Available") =>
+  v === null || v === undefined ? na : `${v < 0 ? "−" : ""}₹${Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+export const co2t = (v: number | null | undefined, na = "Not Available") => (v === null || v === undefined ? na : `${v.toFixed(3)} t`);
 
 export const money = (v: number) => `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 

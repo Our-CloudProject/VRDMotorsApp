@@ -54,7 +54,7 @@ class UnconfiguredProvider(NotificationProvider):
         return {"channel": self.channel, "status": "not_configured"}
 
 
-PROVIDERS = [InAppProvider(), UnconfiguredProvider("fcm_push"), UnconfiguredProvider("sms"), UnconfiguredProvider("whatsapp")]
+PROVIDERS = [InAppProvider(), UnconfiguredProvider("sms"), UnconfiguredProvider("whatsapp")]
 
 
 # ---------------- WebSocket hub ----------------
@@ -104,6 +104,8 @@ async def raise_alert(org_id, tractor, atype, message, lat=None, lng=None, sourc
     }
     alert["deliveries"] = [await p.send(_jsonable(alert)) for p in PROVIDERS]
     await db.alerts.insert_one(dict(alert))
+    import push  # local import keeps engine importable without the push module
+    asyncio.create_task(push.notify_alert(dict(alert)))
     return alert["id"]
 
 

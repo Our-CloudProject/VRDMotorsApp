@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { storage } from "@/src/utils/storage";
 import { api, setTokenGetter } from "@/src/api";
 import { queryClient } from "@/src/query-client";
+import { unregisterPush } from "@/src/push";
 
 export type Role = "owner" | "operator" | "customer";
 export type Me = { user: { id: string; name: string; role: Role; phone?: string; org_id: string | null; assigned_tractor_ids: string[]; auth_provider: string }; org: { id: string; name: string } | null; settings: Record<string, number> };
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    await unregisterPush();
     await storage.secureRemove("vrd_token");
     setDemoToken(null);
     if (clerk.isSignedIn) await clerk.signOut();

@@ -15,7 +15,7 @@ PR = LocalProjection(*ORIGIN)
 W, H = 180.0, 112.41  # 20,234 m2 = 5.00 acres
 PATH = Serpentine(2.0, W - 2.0, 0.0, H, 1.8)
 SPEED = 5.4
-SHED = {"t1": (-20.0, 12.0), "t2": (-20.0, 30.0), "t3": (-20.0, 50.0)}
+SHED = {"t1": (-20.0, 12.0), "t2": (-28.0, 40.0), "t3": (-28.0, 85.0)}
 
 
 def ll(x, y):
@@ -34,16 +34,16 @@ def _caps(**kw):
 
 
 PROFILES = [
-    {"id": "ajjas_lite_4g", "name": "Ajjas Lite 4G", "vendor": "Ajjas", "wired": True,
+    {"id": "ajjas_lite_4g", "name": "VRD Lite 4G", "vendor": "VRD Hardware", "wired": True,
      "capabilities": _caps(gps="supported", ignition="pending", aux_voltage="pending", power_disconnect="pending", vibration="pending")},
-    {"id": "ajjas_pro_max", "name": "Ajjas Pro Max", "vendor": "Ajjas", "wired": True,
+    {"id": "ajjas_pro_max", "name": "VRD Pro Max", "vendor": "VRD Hardware", "wired": True,
      "capabilities": _caps(gps="supported", ignition="pending", aux_voltage="pending", backup_battery="pending", power_disconnect="pending",
                            vibration="pending", tilt="pending", audio="pending", immobilization="pending")},
-    {"id": "ajjas_go", "name": "Ajjas GO", "vendor": "Ajjas", "wired": False,
+    {"id": "ajjas_go", "name": "VRD GO", "vendor": "VRD Hardware", "wired": False,
      "capabilities": _caps(gps="supported", backup_battery="pending", vibration="pending")},
     {"id": "generic_gps", "name": "Generic GPS tracker", "vendor": "Generic", "wired": True,
      "capabilities": _caps(gps="supported", ignition="pending", aux_voltage="pending")},
-    {"id": "vrd_simulator", "name": "VRD Telemetry Simulator", "vendor": "VRDMotors (simulated)", "wired": False,
+    {"id": "vrd_simulator", "name": "VRD Telemetry Simulator", "vendor": "VRD.ai (simulated)", "wired": False,
      "capabilities": {k: ("unsupported" if k == "audio" else "simulated") for k in CAP_KEYS}},
 ]
 

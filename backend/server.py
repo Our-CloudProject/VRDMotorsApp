@@ -26,7 +26,9 @@ from engine import hub, process_record, raise_alert  # noqa: E402
 from geo import area_stats, coverage  # noqa: E402
 from reports import IST, fetch_points, ist_day_start, summarize, tractor_day, tractor_plot  # noqa: E402
 from billing import invoice_pdf, totals  # noqa: E402
-from sim import seed, simulator  # noqa: E402
+from sim import PROFILES, seed, simulator  # noqa: E402
+import push  # noqa: E402
+from sustain import DEFAULTS as SUSTAIN_DEFAULTS, KEYS as SUSTAIN_KEYS, assumptions_for, save_assumptions  # noqa: E402
 
 INDEXES = {
     "telemetry": [IndexModel([("device_id", ASCENDING), ("ts", ASCENDING)], name="dev_ts", unique=True),
@@ -46,7 +48,7 @@ INDEXES = {
     "guest_links": [IndexModel([("token", ASCENDING)], unique=True, name="token")],
 }
 
-app = FastAPI(title="VRDMotors Fleet Telemetry API", version="1.0.0-stage1",
+app = FastAPI(title="VRD.ai Fleet Telemetry API", version="1.0.0-stage1",
               description="Agri-EV fleet telemetry. Hardware devices post to POST /api/v1/telemetry/ingest with X-Device-API-Key.")
 api = APIRouter(prefix="/api")
 
@@ -235,15 +237,87 @@ async def dashboard(u=Depends(get_org_user)):
     plots = await db.plots.find({"org_id": u["org_id"]}, {"_id": 0}).to_list(100)
     st = [t["status"] for t in trs]
     crit = await db.alerts.count_documents({"org_id": u["org_id"], "severity": "critical", "acknowledged": False})
-    tot = lambda k: round(sum((t.get("today") or {}).get(k, 0) for t in trs), 2)  # noqa: E731
+    tot = lambda k, d=2: _sum([(t.get("today") or {}).get(k) for t in trs], d)  # noqa: E731
     return {
         "summary": {"total": len(trs), "working": st.count("working"), "idle": st.count("idle"),
                     "charging_parked": st.count("charging") + st.count("parked"), "offline": st.count("offline") + st.count("unknown"),
                     "critical_alerts": crit},
         "tractors": trs, "alerts": alerts, "plots": plots,
-        "today": {"working_h": tot("working_h"), "idle_h": tot("idle_h"), "distance_km": tot("distance_km"), "acres": tot("acres")},
+        "today": {"working_h": tot("working_h"), "idle_h": tot("idle_h"), "distance_km": tot("distance_km"), "acres": tot("acres"),
+                  "co2_saved_t": tot("co2_saved_t", 4), "fuel_savings_inr": tot("fuel_savings_inr")},
         "simulator": await simulator.get() if sim_enabled() else None, "server_time": now(),
     }
+
+
+def _sum(vals, d=2):
+    v = [x for x in vals if x is not None]
+    return round(sum(v), d) if v else None
+
+
+# ---------------- Sustainability ----------------
+class SustainIn(BaseModel):
+    values: dict
+
+
+@api.get("/sustainability")
+async def get_sustain(u=Depends(get_org_user)):
+    hist = await db.sustain_assumptions.find({"org_id": u["org_id"]}, {"_id": 0}).sort("effective_from", -1).limit(20).to_list(20)
+    trs = await db.tractors.find(tractor_scope(u) if u["role"] != "customer" else {"id": None}, {"_id": 0, "id": 1, "name": 1, "sustain_overrides": 1}).to_list(100)
+    return {"current": await assumptions_for(u["org_id"], None, now()), "defaults": SUSTAIN_DEFAULTS, "history": hist, "tractors": trs,
+            "note": "Illustrative, editable assumptions. CO2 = avoided diesel tailpipe emissions, not lifecycle savings."}
+
+
+@api.put("/sustainability")
+async def put_sustain(body: SustainIn, u=Depends(roles("owner"))):
+    if any(float(v) < 0 for v in body.values.values()):
+        raise HTTPException(422, "Values must be non-negative")
+    d = await save_assumptions(u["org_id"], body.values, u["name"])
+    _day_cache.clear()
+    return clean(d)
+
+
+@api.patch("/tractors/{tid}/sustainability")
+async def tractor_sustain(tid: str, body: SustainIn, u=Depends(roles("owner"))):
+    ov = {k: (float(v) if v not in (None, "") else None) for k, v in body.values.items() if k in SUSTAIN_KEYS}
+    r = await db.tractors.update_one({"id": tid, "org_id": u["org_id"]}, {"$set": {"sustain_overrides": ov}})
+    if not r.matched_count:
+        raise HTTPException(404, "Tractor not found")
+    _day_cache.clear()
+    return {"ok": True, "sustain_overrides": ov}
+
+
+# ---------------- Push registration ----------------
+class PushReg(BaseModel):
+    platform: Literal["android", "ios"]
+    device_token: str = Field(min_length=10)
+    install_id: str = Field(min_length=6)
+    user_id: Optional[str] = None  # ignored: the authenticated user is always used
+
+
+@api.post("/register-push", status_code=201)
+async def register_push(body: PushReg, u=Depends(get_org_user)):
+    try:
+        st = await push.register(u, body.platform, body.device_token, body.install_id)
+    except Exception as e:
+        raise HTTPException(502, f"Push provider unavailable: {e}")
+    return {"status": st}
+
+
+class PushUnreg(BaseModel):
+    install_id: str
+
+
+@api.post("/unregister-push")
+async def unregister_push(body: PushUnreg, u=Depends(get_user)):
+    await push.unregister(u, body.install_id)
+    return {"ok": True}
+
+
+@api.get("/push-logs")
+async def push_logs(u=Depends(roles("owner"))):
+    return {"configured": push.push_configured(),
+            "logs": await db.push_logs.find({"org_id": u["org_id"]}, {"_id": 0}).sort("at", -1).limit(50).to_list(50),
+            "registrations": await db.push_registrations.find({"org_id": u["org_id"]}, {"_id": 0, "token_hash": 0}).to_list(100)}
 
 
 # ---------------- Plots / geofences ----------------
@@ -327,6 +401,14 @@ async def unread_count(u=Depends(get_org_user)):
     if u["role"] == "customer":
         return {"count": 0}
     return {"count": await db.alerts.count_documents(_alert_filter(u, unread=True))}
+
+
+@api.get("/alerts/{aid}")
+async def get_alert(aid: str, u=Depends(get_org_user)):
+    a = await db.alerts.find_one({**_alert_filter(u), "id": aid}, {"_id": 0})
+    if not a:
+        raise HTTPException(404, "Alert not found or not accessible")
+    return a
 
 
 @api.post("/alerts/read-all")
@@ -464,8 +546,10 @@ async def _util(u, period, tractor_id):
             d0 = today - timedelta(days=i)
             r = await tractor_day(t, d0) if i else await cached_today(t)
             rows.append({"date": d0.astimezone(IST).date().isoformat(), "tractor_id": t["id"], "tractor": t["name"], **r})
-    keys = ["ignition_on_h", "motor_run_h", "working_h", "idle_h", "travel_h", "charging_h", "parked_h", "offline_h", "distance_km", "acres"]
-    total = {k: round(sum(r.get(k, 0) for r in rows), 2) for k in keys}
+    keys = ["ignition_on_h", "motor_run_h", "working_h", "idle_h", "travel_h", "charging_h", "parked_h", "offline_h", "distance_km", "acres",
+            "diesel_l_avoided", "fuel_savings_inr", "co2_saved_t"]
+    total = {k: _sum([r.get(k) for r in rows], 4 if k == "co2_saved_t" else 2) for k in keys}
+    total["sustain_basis"] = "simulated" if any(r.get("sustain_basis") == "simulated" for r in rows) else "estimated"
     return rows, total
 
 
@@ -485,12 +569,14 @@ async def utilization_csv(period: Literal["daily", "weekly", "monthly"] = "weekl
     rows, _ = await _util(u, period, tractor_id)
     buf = io.StringIO()
     cols = ["date", "tractor", "ignition_on_h", "motor_run_h", "motor_hours_basis", "working_h", "idle_h", "travel_h",
-            "charging_h", "parked_h", "offline_h", "distance_km", "acres", "records"]
+            "charging_h", "parked_h", "offline_h", "distance_km", "acres",
+            "diesel_l_avoided", "ev_kwh", "co2_saved_t", "fuel_savings_inr", "sustain_basis", "records"]
     w = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")
+    buf.write("# VRD.ai utilization report - CO2 = avoided diesel tailpipe emissions (estimated, assumption-based)\n")
     w.writeheader()
     w.writerows(rows)
     return Response(buf.getvalue(), media_type="text/csv",
-                    headers={"Content-Disposition": f"attachment; filename=vrdmotors_utilization_{period}.csv"})
+                    headers={"Content-Disposition": f"attachment; filename=vrd_ai_utilization_{period}.csv"})
 
 
 # ---------------- Rentals & invoices ----------------
@@ -921,6 +1007,12 @@ async def ensure_indexes():
 async def startup():
     await ensure_indexes()
     await seed()
+    # Stage 2 non-destructive migrations: rebrand profile names, archive the temporary live-test tractor
+    for p in PROFILES:
+        await db.device_profiles.update_one({"id": p["id"]}, {"$set": {"name": p["name"], "vendor": p["vendor"]}})
+    if not await db.meta.find_one({"id": "stage2_archive_004"}):
+        await db.tractors.update_one({"id": "trk_004"}, {"$set": {"archived": True, "archived_reason": "temporary ingestion test record"}})
+        await db.meta.insert_one({"id": "stage2_archive_004", "at": now()})
     app.state.tasks = [asyncio.create_task(simulator.loop()), asyncio.create_task(engine.offline_watch())]
 
 

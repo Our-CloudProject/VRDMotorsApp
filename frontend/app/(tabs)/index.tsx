@@ -7,7 +7,7 @@ import { useSession } from "@/src/auth";
 import { AppHeader } from "@/src/components/AppHeader";
 import FleetMap from "@/src/components/FleetMap";
 import TractorCard, { Tractor } from "@/src/components/TractorCard";
-import { ago, Badge, Btn, Card, Chips, Empty, fmt, KV, Loading, Metric, money, Section, Sheet, toast } from "@/src/components/ui";
+import { ago, Badge, Btn, Card, Chips, co2t, Empty, fmt, inr, KV, Loading, Metric, money, Section, Sheet, toast } from "@/src/components/ui";
 import { useIsWide } from "@/src/navigation";
 import { makeStyles } from "@/src/theme";
 import { useT } from "@/src/i18n";
@@ -50,6 +50,7 @@ function FleetHome() {
 
   if (!d) return <View style={s.root}><AppHeader title={t("home")} />{dash.error ? <Empty text={String(dash.error.message)} /> : <Loading />}</View>;
   const sm = d.summary;
+  const sumOf = (k: string, dg = 2) => { const v = trs.map((x: any) => x.today?.[k]).filter((x: any) => x !== null && x !== undefined); return v.length ? Number(v.reduce((a: number, b: number) => a + b, 0).toFixed(dg)) : null; };
   return (
     <View style={s.root}>
       <AppHeader title={me?.org?.name ?? t("home")} />
@@ -62,6 +63,7 @@ function FleetHome() {
           <Metric testID="summary-working" icon="sprout" label={t("activeField")} value={sm.working} tone={s.green.color} />
           <Metric testID="summary-idle" icon="pause-circle-outline" label={t("idle")} value={sm.idle} tone={s.amber.color} />
           <Metric testID="summary-charging" icon="ev-station" label={t("chargingParked")} value={sm.charging_parked} tone={s.blue.color} />
+          <Metric testID="summary-offline" icon="wifi-off" label={t("offlineUnknown")} value={sm.offline} tone={s.grey.color} />
           <Metric testID="summary-critical" icon="alert-octagon" label={t("criticalAlerts")} value={sm.critical_alerts} tone={s.red.color} />
         </View>
         <View style={[s.cols, wide && { flexDirection: "row" }]}>
@@ -72,10 +74,12 @@ function FleetHome() {
             </Card>
             <Section title={t("todaySummary")} right={<Badge label={t("estimated")} tone="warning" />}>
               <View style={s.metrics}>
-                <Metric testID="today-working-hours" label={t("workingHours")} value={fmt(d.today.working_h, 2)} unit="h" />
-                <Metric label={t("idle")} value={fmt(d.today.idle_h, 2)} unit="h" />
-                <Metric label={t("distance")} value={fmt(d.today.distance_km, 2)} unit="km" />
-                <Metric testID="today-acres" label={t("acres")} value={fmt(d.today.acres, 2)} unit="ac" />
+                <Metric testID="today-working-hours" label={t("workingHours")} value={fmt(sumOf("working_h"), 2)} unit="h" />
+                <Metric label={t("idle")} value={fmt(sumOf("idle_h"), 2)} unit="h" />
+                <Metric label={t("distance")} value={fmt(sumOf("distance_km"), 2)} unit="km" />
+                <Metric testID="today-acres" label={t("acres")} value={fmt(sumOf("acres"), 2)} unit="ac" />
+                <Metric testID="today-co2" icon="leaf" label={`${t("co2Saved")} (avoided diesel tailpipe)`} value={co2t(sumOf("co2_saved_t", 4))} tone={s.green.color} />
+                <Metric testID="today-fuel" icon="currency-inr" label={`${t("fuelSavings")} vs diesel`} value={inr(sumOf("fuel_savings_inr"))} tone={s.green.color} />
               </View>
             </Section>
           </View>
@@ -183,5 +187,5 @@ const useStyles = makeStyles((c) => ({
   alertRow: { flexDirection: "row", gap: 10, alignItems: "center", paddingVertical: 10, minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.divider },
   alertTitle: { fontWeight: "800", color: c.onSurface, fontSize: 15 },
   muted: { color: c.muted, fontSize: 13 },
-  green: { color: c.success }, amber: { color: c.warning }, blue: { color: c.info }, red: { color: c.error },
+  green: { color: c.success }, grey: { color: c.offline }, amber: { color: c.warning }, blue: { color: c.info }, red: { color: c.error },
 }));

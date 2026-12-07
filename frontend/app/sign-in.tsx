@@ -102,7 +102,7 @@ export default function SignInScreen() {
     <KeyboardAwareScrollView style={s.root} contentContainerStyle={[s.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" bottomOffset={24}>
       <View style={s.hero}>
         <Emblem size={64} />
-        <Text style={s.brand} testID="sign-in-title">VRDMotors</Text>
+        <Text style={s.brand} testID="sign-in-title">VRD.ai</Text>
         <Text style={s.tag}>{t("tagline")}</Text>
       </View>
 

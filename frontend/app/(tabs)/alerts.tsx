@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, cachedGet } from "@/src/api";
 import { AppHeader } from "@/src/components/AppHeader";
-import { ago, Badge, Btn, Card, Chips, Empty, Loading, toast } from "@/src/components/ui";
+import { ago, Badge, Btn, Card, Chips, Empty, Loading, toast, ist } from "@/src/components/ui";
 import { makeStyles, useTheme } from "@/src/theme";
 import { useT } from "@/src/i18n";
 import { queryClient } from "@/src/query-client";
@@ -54,7 +54,7 @@ export default function AlertsScreen() {
               </View>
               <Text style={s.title}>{a.title}</Text>
               <Text style={s.body}>{a.message}</Text>
-              <Text style={s.muted}>{a.tractor_name ?? "—"} · {new Date(a.last_seen).toLocaleString()} ({ago(a.last_seen)}){a.lat ? ` · ${a.lat.toFixed(5)}, ${a.lng.toFixed(5)}` : ""}</Text>
+              <Text style={s.muted}>{a.tractor_name ?? "—"} · {ist(a.last_seen)} ({ago(a.last_seen)}){a.lat ? ` · ${a.lat.toFixed(5)}, ${a.lng.toFixed(5)}` : ""}</Text>
               {a.deliveries && <Text style={s.muted}>Delivery: {a.deliveries.map((d: any) => `${d.channel}=${d.status}`).join(", ")}</Text>}
               <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
                 {!a.read && <Btn small testID={`alert-read-${a.id}`} variant="outline" label="Mark read" onPress={() => act.mutate({ id: a.id, action: "read" })} />}

@@ -7,6 +7,7 @@ import { AppHeader } from "@/src/components/AppHeader";
 import { ago, Badge, Btn, Card, Chips, Empty, Field, Icon, KV, Loading, Section, Sheet, toast } from "@/src/components/ui";
 import { makeStyles, useTheme } from "@/src/theme";
 import { queryClient } from "@/src/query-client";
+import QrScanner from "@/src/components/QrScanner";
 
 const CAP_LABEL: Record<string, string> = { gps: "GPS tracking", ignition: "Ignition monitoring", aux_voltage: "Auxiliary voltage", backup_battery: "Internal backup battery",
   power_disconnect: "Power disconnect", vibration: "Vibration", tilt: "Tilt", audio: "Audio", immobilization: "Remote immobilization", bms_can: "BMS / CAN data", implement_sensor: "Implement sensor" };
@@ -23,6 +24,7 @@ export default function DevicesScreen() {
   const [prof, setProf] = useState("ajjas_lite_4g");
   const [form, setForm] = useState<any | null>(null);
   const [key, setKey] = useState<string | null>(null);
+  const [scan, setScan] = useState(false);
   const reg = useMutation({
     mutationFn: (f: any) => api("/devices", { method: "POST", body: { ...f, tractor_id: f.tractor_id === "none" ? null : f.tractor_id, firmware: f.firmware || null, sim_network: f.sim_network || null } }),
     onSuccess: (r: any) => { setKey(r.api_key); setForm(null); queryClient.invalidateQueries({ queryKey: ["devices"] }); },
@@ -45,7 +47,7 @@ export default function DevicesScreen() {
 
   return (
     <View style={s.root}>
-      <AppHeader title="Hardware devices" back />
+      <AppHeader title="VRD Device Manager" back />
       <KeyboardAwareScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" bottomOffset={24}>
         <Card style={{ backgroundColor: colors.brandTertiary }} testID="wiring-safety-notice">
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><Icon name="alert" size={22} color={colors.warning} /><Text style={s.title}>Installation safety</Text></View>
@@ -54,7 +56,8 @@ export default function DevicesScreen() {
         {form ? (
           <Section title="Register device" testID="device-form">
             <Card>
-              <Field label="QR / label payload (scan with any QR app and paste)" testID="device-qr-input" value={form.qr} onChangeText={parseQr} placeholder='{"device_id":"AJJ-PM-0007","imei":"8612..."}' multiline />
+              <Btn testID="scan-qr-button" variant="outline" icon="qrcode-scan" label="Scan QR code" onPress={() => setScan(true)} />
+              <Field label="QR / label payload (scanned or pasted)" testID="device-qr-input" value={form.qr} onChangeText={parseQr} placeholder='{"device_id":"AJJ-PM-0007","imei":"8612..."}' multiline />
               <Field label="Device ID" testID="device-code-input" value={form.device_code} onChangeText={(v) => setForm({ ...form, device_code: v })} />
               <Field label="IMEI / serial number" testID="device-imei-input" value={form.imei} onChangeText={(v) => setForm({ ...form, imei: v })} keyboardType="number-pad" />
               <Text style={s.label}>Device model</Text>
@@ -101,11 +104,12 @@ export default function DevicesScreen() {
               {Object.entries(p.capabilities as Record<string, string>).map(([k, v]) => (
                 <View key={k} style={s.capRow}><Text style={s.body}>{CAP_LABEL[k] ?? k}</Text><Badge testID={`cap-${k}`} label={capText(v)} tone={capTone(v)} /></View>
               ))}
-              <Text style={[s.muted, { paddingTop: 8 }]}>Ajjas capabilities are pending confirmation until verified with official Ajjas documentation. Unsupported readings are shown as Not Available, never invented.</Text>
+              <Text style={[s.muted, { paddingTop: 8 }]}>VRD hardware capabilities are pending confirmation until verified with official hardware documentation. Unsupported readings are shown as Not Available, never invented.</Text>
             </Card>
           )}
         </Section>
       </KeyboardAwareScrollView>
+      <QrScanner visible={scan} onClose={() => setScan(false)} onScan={(d) => parseQr(d)} />
       <Sheet visible={!!key} onClose={() => setKey(null)} title="Device API key" testID="device-key-sheet">
         <Text style={s.muted}>Shown only once. Configure the device to send it in the X-Device-API-Key header to POST /api/v1/telemetry/ingest.</Text>
         <Text selectable testID="device-api-key" style={[s.title, { fontFamily: "monospace" }]}>{key}</Text>

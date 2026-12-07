@@ -7,7 +7,7 @@ import { api, useNet } from "@/src/api";
 import { useSession } from "@/src/auth";
 import { useT } from "@/src/i18n";
 import { makeStyles, useTheme } from "@/src/theme";
-import { ago, Badge, Emblem, Icon } from "./ui";
+import { ago, Badge, Emblem, Icon, istT } from "./ui";
 
 export function useAuthConfig() {
   return useQuery({ queryKey: ["auth-config"], queryFn: () => api<{ demo_mode: boolean; simulator_mode: boolean }>("/auth/config"), staleTime: 60000 });
@@ -22,7 +22,7 @@ export function OfflineBanner() {
     <View testID="offline-banner" style={{ backgroundColor: colors.warning, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", gap: 8, alignItems: "center" }}>
       <Icon name="wifi-off" size={18} color={colors.onWarning} />
       <Text style={{ color: colors.onWarning, fontWeight: "700", flex: 1 }}>
-        {t("offline")} — {t("lastSync")}: {net.lastSync ? new Date(net.lastSync).toLocaleTimeString() : "—"} ({ago(net.lastSync)}). Data shown may be stale.
+        {t("offline")} — {t("lastSync")}: {net.lastSync ? istT(net.lastSync) : "—"} ({ago(net.lastSync)}). Data shown may be stale.
       </Text>
     </View>
   );
@@ -48,7 +48,7 @@ export function AppHeader({ title, back }: { title: string; back?: boolean }) {
         ) : <Emblem size={40} />}
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Text style={s.brand} numberOfLines={1}>VRDMotors</Text>
+            <Text style={s.brand} numberOfLines={1}>VRD.ai</Text>
             {cfg.data?.simulator_mode && <Badge testID="demo-mode-badge" label={t("demoMode")} tone="warning" icon="flask-outline" />}
           </View>
           <Text style={s.title} numberOfLines={1} testID="screen-title">{title}</Text>
